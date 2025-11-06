@@ -1,0 +1,91 @@
+require('./setup.docker');
+const request = require('supertest');
+const mongoose = require('mongoose');
+const User = require('../src/models/User');
+const Task = require('../src/models/Task');
+const { generateToken } = require('../src/middleware/auth');
+
+// Use the actual app
+const app = require('../src/app');
+
+let token;
+let user;
+
+// Mock Redis completely
+jest.mock('../src/utils/redisClient', () => ({
+  set: jest.fn(),
+  get: jest.fn().mockResolvedValue(null),
+  del: jest.fn(),
+  clearUserCache: jest.fn(),
+  connect: jest.fn(),
+  client: {
+    on: jest.fn(),
+    ping: jest.fn()
+  }
+}));
+
+beforeAll(async () => {
+  await mongoose.connect(process.env.MONGODB_URI);
+}, 30000);
+
+afterAll(async () => {
+  await mongoose.disconnect();
+});
+
+beforeEach(async () => {
+  await User.deleteMany({});
+  await Task.deleteMany({});
+
+  user = await User.create({
+    name: 'Docker Test User',
+    email: 'dockertask@example.com',
+    password: 'password123'
+  });
+
+  token = generateToken(user._id);
+});
+
+describe('Task Controller - Docker', () => {
+  describe('GET /api/tasks', () => {
+    it('should get all tasks for authenticated user', async () => {
+      await Task.create([
+        {
+          title: 'Docker Task 1',
+          description: 'Description 1',
+          owner: user._id
+        },
+        {
+          title: 'Docker Task 2',
+          description: 'Description 2',
+          owner: user._id
+        }
+      ]);
+
+      const response = await request(app)
+        .get('/api/tasks')
+        .set('Authorization', `Bearer ${token}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.status).toBe('success');
+      expect(response.body.data.tasks).toHaveLength(2);
+    });
+  });
+
+  describe('POST /api/tasks', () => {
+    it('should create a new task', async () => {
+      const taskData = {
+        title: 'Docker Created Task',
+        description: 'Task created in Docker test'
+      };
+
+      const response = await request(app)
+        .post('/api/tasks')
+        .set('Authorization', `Bearer ${token}`)
+        .send(taskData);
+
+      expect(response.status).toBe(201);
+      expect(response.body.status).toBe('success');
+      expect(response.body.data.task.title).toBe(taskData.title);
+    });
+  });
+});

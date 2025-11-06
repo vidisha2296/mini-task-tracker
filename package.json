@@ -1,0 +1,52 @@
+{
+  "name": "mini-task-tracker",
+  "version": "1.0.0",
+  "description": "A task tracker web app with Node.js, MongoDB, and Redis",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js",
+    "test": "jest --testTimeout=30000",
+    "test:watch": "jest --watch --testTimeout=30000",
+    "test:coverage": "jest --coverage --testTimeout=30000",
+    "test:docker": "jest tests/*.docker.test.js --testTimeout=30000",
+    "test:docker:coverage": "jest tests/*.docker.test.js --coverage --testTimeout=30000",
+    "test:all": "npm test && npm run test:docker"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "mongoose": "^7.5.0",
+    "redis": "^4.6.7",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "dotenv": "^16.3.1",
+    "cors": "^2.8.5",
+    "helmet": "^7.0.0",
+    "express-rate-limit": "^6.10.0",
+    "validator": "^13.11.0"
+  },
+  "devDependencies": {
+    "jest": "^29.6.2",
+    "supertest": "^6.3.3",
+    "mongodb-memory-server": "^8.13.0",
+    "redis-mock": "^0.56.3",
+    "nodemon": "^3.0.1"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "setupFilesAfterEnv": ["./tests/setup.js"],
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "!src/app.js"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "branches": 70,
+        "functions": 50,
+        "lines": 70,
+        "statements": 70
+      }
+    },
+    "testTimeout": 30000
+  }
+}
